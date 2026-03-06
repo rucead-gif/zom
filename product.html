@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product – ZOM</title>
+<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="top-bar">🇿🇲 Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo-wrap"><img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">Zambia Online Market</div></div></a>
+    <div class="search-wrap" style="max-width:400px">
+      <input type="text" class="search-input" id="search-input" placeholder="Search products...">
+      <button class="search-btn" onclick="window.location.href='/products.html?q='+document.getElementById('search-input').value">🔍</button>
+    </div>
+    <div class="nav-actions">
+      <div id="nav-user" class="nav-dropdown nav-user" style="display:none"><div class="nav-btn" style="flex-direction:row;gap:8px"><img id="nav-avatar" src="" alt="Me"><div class="nav-user-info"><div class="greeting">Hello,</div><div class="uname" id="nav-username">User</div></div></div><div class="dropdown-menu"><a href="/profile.html">👤 My Profile</a><a href="/orders.html">📦 My Orders</a><div class="divider"></div><a href="#" onclick="Auth.logout()">🚪 Logout</a></div></div>
+      <button class="nav-btn" id="nav-login" onclick="window.location.href='/login.html'"><span class="icon">👤</span><span class="label">Login</span></button>
+      <button class="nav-btn" onclick="window.location.href='/cart.html'" style="position:relative"><span class="icon">🛒</span><span class="label">Cart</span><span id="cart-count" style="display:none"></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="breadcrumb" id="breadcrumb">
+    <a href="/">Home</a> <span>›</span> <a href="/products.html">Products</a> <span>›</span> <span id="bc-name">Loading...</span>
+  </div>
+
+  <div id="product-container">
+    <div class="loading-spinner"><div class="spinner"></div>Loading product...</div>
+  </div>
+
+  <!-- Related Products -->
+  <div id="related-section" style="margin-top:40px;display:none">
+    <div class="section-header">
+      <h2 class="section-title">🔗 Related Products</h2>
+    </div>
+    <div class="products-grid" id="related-grid"></div>
+  </div>
+</div>
+
+<footer style="background:var(--green-dark);color:#fff;text-align:center;padding:16px;margin-top:40px;font-size:.85rem">
+  © 2025 <strong>ZOM – Zambia Online Market</strong> | Founded by Lawrence Adam 🇿🇲
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/products.js"></script>
+<script src="/js/offers_messages.js"></script>
+<script src="/js/checkout_commission.js"></script>
+<script src="/js/utils.js"></script>
+<script>
+const productId = new URLSearchParams(location.search).get('id');
+
+async function loadProduct() {
+  if (!productId) { window.location.href='/'; return; }
+  const p = await Products.getById(productId);
+  if (!p) { document.getElementById('product-container').innerHTML='<div class="empty-state"><div class="empty-icon">😔</div><p>Product not found.</p><a href="/" class="btn-primary">Go Home</a></div>'; return; }
+
+  Products.incrementView(productId);
+  document.title = p.name + ' – ZOM';
+  document.getElementById('bc-name').textContent = p.name;
+
+  const img = p.imageURL || p.image || 'https://via.placeholder.com/500x380/1a6b3c/fff?text=ZOM';
+  const hasDiscount = p.originalPrice && p.originalPrice > p.price;
+  const discount = hasDiscount ? Math.round((1-(p.price/p.originalPrice))*100) : 0;
+
+  document.getElementById('product-container').innerHTML = `
+  <div class="product-detail">
+    <div class="product-detail-images">
+      <img src="${img}" class="main-image" alt="${p.name}" id="main-img" onerror="this.src='https://via.placeholder.com/500x380/1a6b3c/fff?text=ZOM'">
+      <div class="thumb-grid" id="thumb-grid"></div>
+    </div>
+    <div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <span class="tag">${ZOM.categories.find(c=>c.id===p.category)?.icon||'📦'} ${ZOM.categories.find(c=>c.id===p.category)?.name||p.category}</span>
+        <span class="tag">📍 ${p.city||''}, ${p.province||'Zambia'}</span>
+        ${p.featured ? '<span class="tag" style="background:#fff3cd;color:#856404">🔥 Featured</span>' : ''}
+      </div>
+      <h1 class="detail-title">${p.name}</h1>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        ${Products.renderStars(p.rating||0)}
+        <span style="font-size:.8rem;color:var(--text-light)">${p.sold||0} sold · ${p.views||0} views</span>
+      </div>
+      <div class="detail-price-row">
+        <span class="detail-price">${ZOM.formatPrice(p.price)}</span>
+        ${hasDiscount ? `<span class="detail-original">${ZOM.formatPrice(p.originalPrice)}</span><span class="detail-discount">-${discount}%</span>` : ''}
+      </div>
+      <div style="margin:14px 0;font-size:.9rem;color:var(--text-light)">
+        <strong style="color:var(--text)">Stock:</strong> ${p.stock>0?`<span style="color:var(--green)">✅ ${p.stock} available</span>`:`<span style="color:var(--red)">❌ Out of stock</span>`}
+      </div>
+      ${p.description ? `<div style="margin:14px 0;font-size:.92rem;line-height:1.7;color:#444">${p.description}</div>` : ''}
+
+      <!-- Seller Info -->
+      <div class="seller-info-card">
+        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(p.sellerName||'Seller')}&background=1a6b3c&color=fff" alt="${p.sellerName}">
+        <div>
+          <div style="font-weight:700">${p.sellerName||'ZOM Seller'} <span class="verified-badge">✔️</span></div>
+          <div style="font-size:.8rem;color:var(--text-light)">📍 ${p.city||''}, ${p.province||'Zambia'}</div>
+        </div>
+        <a href="/products.html?seller=${p.sellerId}" style="margin-left:auto;font-size:.8rem;color:var(--green);font-weight:600">View Shop →</a>
+      </div>
+
+      <!-- Actions -->
+      <div class="detail-actions">
+        <button class="btn-primary" onclick="Cart.add(${JSON.stringify(p).replace(/"/g,'&quot;')});Cart.showToast('✅ Added to cart!')" ${p.stock<1?'disabled':''}>
+          🛒 Add to Cart
+        </button>
+        <button class="btn-outline" onclick="window.location.href='/cart.html'" ${p.stock<1?'disabled':''}>
+          ⚡ Buy Now
+        </button>
+        <button class="btn-sm" style="background:#f0f0f0;color:#333;padding:10px 14px;border-radius:24px;font-size:.85rem" onclick="shareProduct('${p.id}','${p.name.replace(/'/g,"\\'")}')">
+          🔗 Share
+        </button>
+      </div>
+
+      <!-- Offer Form -->
+      <div class="offer-box" id="offer-box">
+        <h4>💬 Make an Offer / Chat with Seller</h4>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <input type="number" id="offer-price" class="form-input" placeholder="Your offer price (ZMW)" style="max-width:200px;flex:1" value="${Math.round(p.price*0.9)}">
+          <input type="text" id="offer-msg" class="form-input" placeholder="Message (optional)" style="flex:2">
+          <button class="btn-primary" style="white-space:nowrap" onclick="sendOffer('${p.id}','${p.name.replace(/'/g,"\\'")}','${p.sellerId}')">Send Offer</button>
+        </div>
+      </div>
+
+      <!-- Delivery Info -->
+      <div style="background:#f8f8f8;border-radius:var(--radius);padding:14px;margin-top:14px;font-size:.85rem">
+        <p>📱 <strong>Payment:</strong> MTN Mobile Money, Airtel Money, Zamtel Kwacha</p>
+        <p>🚚 <strong>Delivery:</strong> Negotiable with seller · Available in ${p.province||'Zambia'}</p>
+        <p>🛡️ <strong>Buyer Protection:</strong> Contact ZOM if issues arise</p>
+      </div>
+    </div>
+  </div>`;
+
+  // Load related
+  const related = await Products.load({ category: p.category, limit: 6 });
+  const filtered = related.filter(r => r.id !== productId);
+  if (filtered.length) {
+    document.getElementById('related-section').style.display='block';
+    document.getElementById('related-grid').innerHTML = filtered.map(r => Products.renderCard(r)).join('');
+  }
+}
+
+async function sendOffer(productId, productName, sellerId) {
+  const price = document.getElementById('offer-price').value;
+  const msg = document.getElementById('offer-msg').value;
+  if (!price) { Cart.showToast('⚠️ Enter an offer price'); return; }
+  if (!Auth.getUser()) { showLoginModal('Login to make an offer'); return; }
+  await Offers.makeOffer(productId, productName, sellerId, price, msg);
+}
+
+document.addEventListener('DOMContentLoaded', loadProduct);
+</script>
+</body>
+</html>

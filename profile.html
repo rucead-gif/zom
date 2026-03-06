@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Profile – ZOM</title>
+<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="top-bar">🇿🇲 Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo-wrap"><img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">My Profile</div></div></a>
+    <div class="nav-actions" style="margin-left:auto">
+      <button class="nav-btn" onclick="window.location.href='/'"><span class="icon">🏠</span><span class="label">Home</span></button>
+      <button class="nav-btn" onclick="Auth.logout()"><span class="icon">🚪</span><span class="label">Logout</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="main-container" style="max-width:720px">
+  <div id="profile-container">
+    <div class="loading-spinner"><div class="spinner"></div>Loading profile...</div>
+  </div>
+</div>
+
+<footer style="background:var(--green-dark);color:#fff;text-align:center;padding:16px;margin-top:40px;font-size:.85rem">
+  © 2025 <strong>ZOM – Zambia Online Market</strong> | Founded by Lawrence Adam 🇿🇲
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/utils.js"></script>
+<script>
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href='/login.html'; return; }
+  const snap = await db.collection('users').doc(user.uid).get();
+  const p = snap.data() || {};
+
+  ZOM.provinces.forEach(pr => {
+    document.getElementById('prof-province')?.insertAdjacentHTML('beforeend', `<option value="${pr}" ${p.province===pr?'selected':''}>${pr}</option>`);
+  });
+
+  document.getElementById('profile-container').innerHTML = `
+    <div class="profile-header">
+      <img src="${p.photoURL||'https://ui-avatars.com/api/?name='+encodeURIComponent(p.displayName||'User')+'&background=1a6b3c&color=fff'}" alt="${p.displayName}">
+      <div>
+        <h2>${p.displayName||user.email}</h2>
+        <p>📧 ${user.email}</p>
+        <p>📱 ${p.phone||'—'}</p>
+        <p>📍 ${p.city||''} ${p.province?', '+p.province:''}</p>
+        <span class="role-badge ${p.role||'buyer'}" style="margin-top:6px;display:inline-block">${p.role==='seller'?'🏪 Seller':'🛒 Buyer'}</span>
+        ${user.email===ZOM.founderEmail?'<span class="role-badge" style="background:#fef3c7;color:#856404;margin-left:6px">👑 Founder</span>':''}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">✏️ Edit Profile</div>
+      <form onsubmit="saveProfile(event)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Full Name</label>
+            <input type="text" id="prof-name" class="form-input" value="${p.displayName||''}" required>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="prof-phone" class="form-input" value="${p.phone||''}" placeholder="097xxxxxxx">
+          </div>
+          <div class="form-group">
+            <label>Province</label>
+            <select id="prof-province" class="form-input" onchange="updateProfileCities()">
+              <option value="">Select Province</option>
+              ${ZOM.provinces.map(pr=>`<option value="${pr}" ${p.province===pr?'selected':''}>${pr}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>City</label>
+            <select id="prof-city" class="form-input">
+              <option value="">Select City</option>
+              ${(ZOM.cities[p.province]||[]).map(c=>`<option value="${c}" ${p.city===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">💾 Save Changes</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🔗 Quick Links</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <a href="/orders.html" class="btn-outline">📦 My Orders</a>
+        <a href="/messages.html" class="btn-outline">💬 Messages</a>
+        ${p.role==='seller'?`<a href="/seller.html" class="btn-primary">🏪 Seller Dashboard</a>`:'<a href="/register.html?role=seller" class="btn-outline">🚀 Become a Seller</a>'}
+        ${user.email===ZOM.founderEmail?`<a href="/admin.html" class="btn-primary" style="background:#856404">⚙️ Admin Panel</a>`:''}
+      </div>
+    </div>`;
+
+  // Fix province populate after render
+  updateProfileCities();
+  setTimeout(() => {
+    const cityEl = document.getElementById('prof-city');
+    if (cityEl && p.city) cityEl.value = p.city;
+  }, 100);
+});
+
+function updateProfileCities() {
+  const prov = document.getElementById('prof-province')?.value;
+  const cityEl = document.getElementById('prof-city');
+  if (!cityEl) return;
+  const cities = ZOM.cities[prov] || [];
+  cityEl.innerHTML = `<option value="">Select City</option>` + cities.map(c=>`<option>${c}</option>`).join('');
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const user = auth.currentUser;
+  const name = document.getElementById('prof-name').value.trim();
+  const phone = document.getElementById('prof-phone').value.trim();
+  const province = document.getElementById('prof-province').value;
+  const city = document.getElementById('prof-city').value;
+  await user.updateProfile({ displayName: name });
+  await db.collection('users').doc(user.uid).update({ displayName: name, phone, province, city, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  Cart.showToast('✅ Profile updated!');
+}
+</script>
+</body>
+</html>

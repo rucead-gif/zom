@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Products – ZOM Zambia Online Market</title>
+<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="top-bar">🇿🇲 Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo-wrap"><img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">Zambia Online Market</div></div></a>
+    <div class="search-wrap">
+      <select class="search-category" id="search-cat"><option value="">All Categories</option></select>
+      <input type="text" class="search-input" id="search-input" placeholder="Search products...">
+      <button class="search-btn" onclick="doSearch()">🔍</button>
+    </div>
+    <div class="nav-actions">
+      <div id="nav-user" class="nav-dropdown nav-user" style="display:none"><div class="nav-btn" style="flex-direction:row;gap:8px"><img id="nav-avatar" src="" alt="Me"><div class="nav-user-info"><div class="greeting">Hello,</div><div class="uname" id="nav-username">User</div></div></div><div class="dropdown-menu"><a href="/profile.html">👤 My Profile</a><a href="/orders.html">📦 My Orders</a><div class="divider"></div><a href="#" onclick="Auth.logout()">🚪 Logout</a></div></div>
+      <button class="nav-btn" id="nav-login" onclick="window.location.href='/login.html'"><span class="icon">👤</span><span class="label">Login</span></button>
+      <button class="nav-btn" onclick="window.location.href='/cart.html'" style="position:relative"><span class="icon">🛒</span><span class="label">Cart</span><span id="cart-count" style="display:none"></span></button>
+    </div>
+  </div>
+  <nav class="nav2"><div class="nav2-inner" id="cat-nav"></div></nav>
+</header>
+
+<div class="main-container">
+  <div class="breadcrumb"><a href="/">Home</a> <span>›</span> All Products</div>
+  <div class="content-with-sidebar">
+    <aside class="sidebar">
+      <div class="filter-card">
+        <h4>🔽 Filter</h4>
+        <div class="form-group">
+          <label>Province</label>
+          <select class="province-select" id="filter-province" onchange="applyFilters()">
+            <option value="">All Provinces</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select class="province-select" id="filter-cat" onchange="applyFilters()">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Price Range (ZMW)</label>
+          <div class="price-range">
+            <input type="number" id="filter-min" placeholder="Min" class="form-input">
+            <input type="number" id="filter-max" placeholder="Max" class="form-input">
+          </div>
+        </div>
+        <button class="filter-btn" onclick="applyFilters()">Apply</button>
+        <button class="filter-btn" style="background:#999;margin-top:6px" onclick="clearFilters()">Clear</button>
+      </div>
+    </aside>
+    <div style="flex:1">
+      <div class="section-header">
+        <h1 class="section-title" id="page-title">🛒 All Products</h1>
+        <select onchange="sortProducts(this.value)" class="province-select" style="width:auto;min-width:150px">
+          <option value="newest">Newest First</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="popular">Most Popular</option>
+        </select>
+      </div>
+      <p id="result-count" style="font-size:.85rem;color:var(--text-light);margin-bottom:14px"></p>
+      <div class="products-grid" id="products-grid">
+        <div class="loading-spinner"><div class="spinner"></div>Loading...</div>
+      </div>
+      <div style="text-align:center;margin-top:24px">
+        <button class="btn-outline" id="load-more-btn" onclick="loadMore()" style="display:none">Load More</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer style="background:var(--green-dark);color:#fff;text-align:center;padding:16px;margin-top:40px;font-size:.85rem">
+  © 2025 <strong>ZOM – Zambia Online Market</strong> | Founded by Lawrence Adam 🇿🇲
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/products.js"></script>
+<script src="/js/utils.js"></script>
+<script>
+ZOM.categories.forEach(c => {
+  document.getElementById('filter-cat').innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`;
+  document.getElementById('search-cat').innerHTML += `<option value="${c.id}">${c.name}</option>`;
+  document.getElementById('cat-nav').innerHTML += `<span class="nav2-link" onclick="setCategory('${c.id}')">${c.icon} ${c.name}</span>`;
+});
+ZOM.provinces.forEach(p => {
+  document.getElementById('filter-province').innerHTML += `<option value="${p}">${p} Province</option>`;
+});
+
+const urlParams = new URLSearchParams(location.search);
+let activeQuery = urlParams.get('q') || '';
+let activeCategory = urlParams.get('cat') || '';
+let activeProvince = urlParams.get('province') || '';
+let activeSeller = urlParams.get('seller') || '';
+let allProds = [], lastDoc = null;
+
+if (activeQuery) document.getElementById('search-input').value = activeQuery;
+if (activeCategory) document.getElementById('filter-cat').value = activeCategory;
+if (activeProvince) document.getElementById('filter-province').value = activeProvince;
+
+function setCategory(cat) {
+  activeCategory = cat;
+  document.getElementById('filter-cat').value = cat;
+  loadProducts();
+}
+
+function applyFilters() {
+  activeCategory = document.getElementById('filter-cat').value;
+  activeProvince = document.getElementById('filter-province').value;
+  activeQuery = document.getElementById('search-input').value.trim();
+  loadProducts();
+}
+
+function clearFilters() {
+  activeCategory=''; activeProvince=''; activeQuery=''; activeSeller='';
+  document.getElementById('filter-cat').value='';
+  document.getElementById('filter-province').value='';
+  document.getElementById('search-input').value='';
+  loadProducts();
+}
+
+function sortProducts(val) {
+  if(val==='price-asc') allProds.sort((a,b)=>a.price-b.price);
+  else if(val==='price-desc') allProds.sort((a,b)=>b.price-a.price);
+  else if(val==='popular') allProds.sort((a,b)=>(b.sold||0)-(a.sold||0));
+  renderProducts();
+}
+
+async function loadProducts() {
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '<div class="loading-spinner"><div class="spinner"></div>Loading...</div>';
+  lastDoc = null;
+
+  let q = db.collection('products').where('status','==','active');
+  if (activeCategory) q = q.where('category','==',activeCategory);
+  if (activeProvince) q = q.where('province','==',activeProvince);
+  if (activeSeller) q = q.where('sellerId','==',activeSeller);
+  q = q.orderBy('createdAt','desc').limit(24);
+
+  const snap = await q.get().catch(()=>({docs:[]}));
+  lastDoc = snap.docs[snap.docs.length-1];
+  allProds = snap.docs.map(d=>({id:d.id,...d.data()}));
+
+  if (activeQuery) {
+    const term = activeQuery.toLowerCase();
+    allProds = allProds.filter(p => p.name?.toLowerCase().includes(term) || p.description?.toLowerCase().includes(term));
+  }
+
+  renderProducts();
+  document.getElementById('load-more-btn').style.display = snap.docs.length >= 24 ? 'inline-flex' : 'none';
+
+  // Update title
+  let title = activeQuery ? `Search: "${activeQuery}"` : activeCategory ? (ZOM.categories.find(c=>c.id===activeCategory)?.name || 'Products') : 'All Products';
+  if (activeProvince) title += ` in ${activeProvince}`;
+  document.getElementById('page-title').textContent = '🛒 ' + title;
+  document.title = title + ' – ZOM';
+}
+
+function renderProducts() {
+  const grid = document.getElementById('products-grid');
+  document.getElementById('result-count').textContent = allProds.length ? `${allProds.length}+ products found` : '';
+  if (!allProds.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><p>No products found. Try different filters.</p></div>';
+    return;
+  }
+  grid.innerHTML = allProds.map(p => Products.renderCard(p)).join('');
+}
+
+async function loadMore() {
+  if (!lastDoc) return;
+  let q = db.collection('products').where('status','==','active');
+  if (activeCategory) q = q.where('category','==',activeCategory);
+  if (activeProvince) q = q.where('province','==',activeProvince);
+  q = q.orderBy('createdAt','desc').startAfter(lastDoc).limit(24);
+  const snap = await q.get();
+  lastDoc = snap.docs[snap.docs.length-1];
+  const more = snap.docs.map(d=>({id:d.id,...d.data()}));
+  allProds = [...allProds, ...more];
+  document.getElementById('products-grid').insertAdjacentHTML('beforeend', more.map(p=>Products.renderCard(p)).join(''));
+  if (snap.docs.length < 24) document.getElementById('load-more-btn').style.display='none';
+}
+
+function doSearch() {
+  activeQuery = document.getElementById('search-input').value.trim();
+  activeCategory = document.getElementById('search-cat').value;
+  loadProducts();
+}
+
+document.getElementById('search-input')?.addEventListener('keydown', e => { if (e.key==='Enter') doSearch(); });
+document.addEventListener('DOMContentLoaded', loadProducts);
+</script>
+</body>
+</html>

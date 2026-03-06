@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Orders – ZOM</title>
+<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="top-bar">🇿🇲 Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo-wrap"><img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">My Orders</div></div></a>
+    <div class="nav-actions" style="margin-left:auto">
+      <div id="nav-user" class="nav-dropdown nav-user" style="display:none"><div class="nav-btn" style="flex-direction:row;gap:8px"><img id="nav-avatar" src="" alt="Me"><div class="nav-user-info"><div class="greeting">Hello,</div><div class="uname" id="nav-username">User</div></div></div><div class="dropdown-menu"><a href="/profile.html">👤 My Profile</a><a href="/messages.html">💬 Messages</a><div class="divider"></div><a href="#" onclick="Auth.logout()">🚪 Logout</a></div></div>
+      <button class="nav-btn" id="nav-login" onclick="window.location.href='/login.html?from=/orders.html'"><span class="icon">👤</span><span class="label">Login</span></button>
+      <button class="nav-btn" onclick="window.location.href='/'"><span class="icon">🏠</span><span class="label">Home</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="breadcrumb"><a href="/">Home</a> <span>›</span> My Orders</div>
+  <h1 style="font-size:1.4rem;font-weight:900;margin-bottom:20px">📦 My Orders</h1>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order Ref</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
+      <tbody id="orders-tbody"><tr><td colspan="7" style="text-align:center;padding:30px">Loading your orders...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<footer style="background:var(--green-dark);color:#fff;text-align:center;padding:16px;margin-top:40px;font-size:.85rem">
+  © 2025 <strong>ZOM – Zambia Online Market</strong> | Founded by Lawrence Adam 🇿🇲
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/utils.js"></script>
+<script>
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href='/login.html?from=/orders.html'; return; }
+  const snap = await db.collection('orders').where('buyerId','==',user.uid).orderBy('createdAt','desc').limit(30).get();
+  const tbody = document.getElementById('orders-tbody');
+  if (snap.empty) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px">
+      <div class="empty-icon">📦</div>
+      <p>No orders yet. <a href="/" style="color:var(--green);font-weight:600">Start shopping!</a></p>
+    </td></tr>`;
+    return;
+  }
+  tbody.innerHTML = snap.docs.map(doc => {
+    const o = { id: doc.id, ...doc.data() };
+    const date = o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleDateString() : '-';
+    const items = (o.items||[]).map(i=>`${i.name} ×${i.qty}`).join(', ');
+    return `
+    <tr>
+      <td><code style="font-size:.8rem">${o.paymentRef||o.id.slice(0,10)}</code></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${items}">${items||'-'}</td>
+      <td><strong>${ZOM.formatPrice(o.total||0)}</strong></td>
+      <td>${date}</td>
+      <td><span class="status-badge ${o.status}">${o.status}</span></td>
+      <td>${o.momoNetwork||'-'}<br><small>${o.momoNumber||''}</small></td>
+      <td>
+        <button class="btn-sm btn-edit" onclick="viewOrder('${doc.id}')">View</button>
+        ${o.status==='pending'?`<button class="btn-sm" style="background:#fee2e2;color:#991b1b" onclick="cancelOrder('${doc.id}')">Cancel</button>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+});
+
+function viewOrder(id) {
+  Cart.showToast('📦 Order ref: ' + id);
+}
+
+async function cancelOrder(id) {
+  if (!confirm('Cancel this order?')) return;
+  await db.collection('orders').doc(id).update({ status:'cancelled', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  Cart.showToast('Order cancelled');
+  location.reload();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller Dashboard – ZOM</title>
+<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="top-bar">🇿🇲 Seller Dashboard | Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo-wrap">
+      <img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'">
+      <div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">Seller Panel</div></div>
+    </a>
+    <div class="nav-actions" style="margin-left:auto">
+      <span style="color:#fff;font-size:.9rem">Welcome, <strong id="seller-name">Seller</strong></span>
+      <button class="nav-btn" onclick="window.location.href='/'"><span class="icon">🏠</span><span class="label">Home</span></button>
+      <button class="nav-btn" onclick="Auth.logout()"><span class="icon">🚪</span><span class="label">Logout</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="seller-page">
+
+  <!-- Stats -->
+  <div class="dashboard-stats">
+    <div class="stat-card"><span class="stat-icon">💰</span><div class="stat-info"><h3 id="dash-revenue">K0.00</h3><p>Total Revenue</p></div></div>
+    <div class="stat-card" style="border-color:#2563eb"><span class="stat-icon">📦</span><div class="stat-info"><h3 id="dash-orders">0</h3><p>Total Orders</p></div></div>
+    <div class="stat-card" style="border-color:#f5a623"><span class="stat-icon">⏳</span><div class="stat-info"><h3 id="dash-pending">0</h3><p>Pending Orders</p></div></div>
+    <div class="stat-card" style="border-color:#e63946"><span class="stat-icon">🏪</span><div class="stat-info"><h3 id="dash-products">0</h3><p>Listed Products</p></div></div>
+  </div>
+
+  <div class="seller-grid">
+    <!-- Left: Products + Orders -->
+    <div>
+      <!-- Add Product Form -->
+      <div class="panel">
+        <div class="panel-title" id="form-title">➕ Add New Product</div>
+        <form id="product-form" onsubmit="Seller.saveProduct(event)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div class="form-group" style="grid-column:1/-1">
+              <label>Product Name *</label>
+              <input type="text" id="p-name" class="form-input" placeholder="e.g. Samsung Galaxy A14" required>
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label>Description</label>
+              <textarea id="p-desc" class="form-input" rows="3" placeholder="Describe your product..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Selling Price (ZMW) *</label>
+              <input type="number" id="p-price" class="form-input" placeholder="0.00" min="0" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label>Original Price (optional)</label>
+              <input type="number" id="p-orig-price" class="form-input" placeholder="For discount display" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="p-category" class="form-input" required>
+                <option value="">Select Category</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Stock Quantity *</label>
+              <input type="number" id="p-stock" class="form-input" value="1" min="0" required>
+            </div>
+            <div class="form-group">
+              <label>Province *</label>
+              <select id="p-province" class="form-input" onchange="Seller.updateCities(this.value)" required>
+                <option value="">Select Province</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>City</label>
+              <select id="p-city" class="form-input"><option value="">Select City</option></select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label>Product Image URL</label>
+              <input type="url" id="p-image" class="form-input" placeholder="https://... (direct image link)">
+              <small style="color:var(--text-light)">Use Imgur, Cloudinary or any direct image URL</small>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                <input type="checkbox" id="p-featured"> Mark as Featured Product
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px">
+            <button type="submit" class="btn-primary">💾 Save Product</button>
+            <button type="button" class="btn-outline" onclick="document.getElementById('product-form').reset();document.getElementById('form-title').textContent='Add New Product'">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- My Products -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="panel-title" style="margin-bottom:0">🏪 My Products</div>
+          <button class="btn-sm btn-edit" onclick="Seller.loadProducts()">🔄 Refresh</button>
+        </div>
+        <div id="seller-products-grid" style="margin-top:14px">
+          <div class="loading-spinner"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Orders -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="panel-title" style="margin-bottom:0">📦 My Orders</div>
+          <button class="btn-sm btn-edit" onclick="Seller.loadOrders()">🔄 Refresh</button>
+        </div>
+        <div style="overflow-x:auto;margin-top:14px">
+          <table>
+            <thead><tr><th>Order Ref</th><th>Buyer</th><th>Total</th><th>Date</th><th>Status</th><th>Update</th></tr></thead>
+            <tbody id="orders-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:20px">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Tips Panel -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">💡 Seller Tips</div>
+        <div style="font-size:.85rem;line-height:1.8;color:var(--text-light)">
+          <p>✅ Use high-quality product images</p>
+          <p>✅ Write detailed descriptions</p>
+          <p>✅ Set competitive prices</p>
+          <p>✅ Respond to messages quickly</p>
+          <p>✅ Mark orders complete after delivery</p>
+          <p>✅ Keep stock levels updated</p>
+          <br>
+          <p><strong style="color:var(--green)">Commission:</strong> ZOM charges 5% on completed sales to maintain the platform.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">📊 Quick Stats</div>
+        <div style="font-size:.85rem">
+          <p>🚀 Your products are visible to buyers across all of Zambia</p>
+          <br>
+          <a href="/messages.html" class="btn-primary" style="width:100%;display:flex;justify-content:center">💬 View Messages</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer style="background:var(--green-dark);color:#fff;text-align:center;padding:16px;font-size:.85rem">
+  © 2025 <strong>ZOM – Zambia Online Market</strong> | Founded by Lawrence Adam 🇿🇲
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/products.js"></script>
+<script src="/js/seller.js"></script>
+<script src="/js/utils.js"></script>
+<script>
+// Populate dropdowns
+ZOM.categories.forEach(c => {
+  document.getElementById('p-category').innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`;
+});
+ZOM.provinces.forEach(p => {
+  document.getElementById('p-province').innerHTML += `<option value="${p}">${p}</option>`;
+});
+document.addEventListener('DOMContentLoaded', () => Seller.init());
+</script>
+</body>
+</html>

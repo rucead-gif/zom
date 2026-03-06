@@ -1,0 +1,170 @@
+ZOM – Zambia Online Market
+Complete Setup Guide
+Founded by Lawrence Adam
+====================================
+
+🇿🇲 OVERVIEW
+ZOM is Zambia's #1 online marketplace — inspired by Alibaba & eBay.
+Covers all 10 provinces of Zambia with Mobile Money payment support.
+
+====================================
+1. FIREBASE SETUP
+====================================
+
+Step 1: Create Firebase Project
+  - Go to https://console.firebase.google.com
+  - Click "Add project" → Name: "ZOM" or "zambia-online-market"
+  - Enable Google Analytics (optional)
+
+Step 2: Enable Authentication
+  - Firebase Console → Authentication → Sign-in Method
+  - Enable "Email/Password"
+
+Step 3: Create Firestore Database
+  - Firebase Console → Firestore Database → Create Database
+  - Start in Production Mode
+  - Choose region: europe-west (closest to Zambia) or us-central
+
+Step 4: Set Firestore Rules
+  - Firestore Database → Rules tab
+  - Copy contents of firestore.rules and paste → Publish
+
+Step 5: Get Firebase Config
+  - Project Settings → General → Your Apps → Add Web App
+  - Copy the firebaseConfig object
+
+Step 6: Update /js/firebase.js
+  Replace the placeholder firebaseConfig with your actual values:
+  
+  const firebaseConfig = {
+    apiKey: "AIzaSy...",
+    authDomain: "your-project.firebaseapp.com",
+    projectId: "your-project-id",
+    storageBucket: "your-project.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abc123"
+  };
+
+====================================
+2. FOUNDER CONFIGURATION
+====================================
+
+  Founder email: rucead@gmail.com (Lawrence Adam)
+  
+  If you change founder email, update in TWO places:
+    1. /js/firebase.js → ZOM.founderEmail = 'new@email.com'
+    2. /firestore.rules → isFounder() function
+
+  Founder privileges:
+    - Access Admin Panel at /admin.html
+    - View all orders, users, analytics
+    - Change user roles (buyer → seller)
+    - Modify commission rate
+    - Delete any product/order
+
+====================================
+3. NETLIFY DEPLOYMENT
+====================================
+
+Option A — Drag & Drop:
+  1. Build complete (this folder is ready)
+  2. Go to https://netlify.com → New Site
+  3. Drag & drop entire "zom" folder
+  4. Your site is live!
+
+Option B — Git/GitHub:
+  1. Push folder to GitHub repo
+  2. Netlify → New site from Git → Select repo
+  3. Build command: (leave blank — static site)
+  4. Publish directory: . (dot)
+  5. Deploy!
+
+Option C — Netlify CLI:
+  npm install -g netlify-cli
+  netlify login
+  netlify deploy --prod
+
+====================================
+4. PAGES INCLUDED
+====================================
+
+  / (index.html)       → Homepage with hero, categories, products
+  /products.html       → All products + filters + search
+  /product.html?id=X   → Product detail + offer + chat
+  /cart.html           → Shopping cart + checkout
+  /login.html          → Login page
+  /register.html       → Register (buyer or seller)
+  /seller.html         → Seller dashboard (products + orders)
+  /admin.html          → Founder admin panel
+  /orders.html         → Buyer's order history
+  /messages.html       → Chat & offers inbox
+  /profile.html        → User profile & settings
+
+====================================
+5. PAYMENT (MOBILE MONEY)
+====================================
+
+  Currently: Demo/simulation mode
+  Supported networks displayed: MTN, Airtel, Zamtel
+
+  For LIVE payments, integrate one of:
+    - MTN MoMo API (https://momodeveloper.mtn.com)
+    - Airtel Money API
+    - DPO Group (zambia.dpopay.com)
+    - Peach Payments
+
+  Create a Netlify Function in /netlify/functions/momo-pay.js
+  to handle server-side payment initiation securely.
+
+====================================
+6. PROVINCES & CITIES COVERED
+====================================
+
+  Central: Kabwe, Kapiri Mposhi, Mkushi, Serenje, Mumbwa
+  Copperbelt: Kitwe, Ndola, Chingola, Mufulira, Luanshya...
+  Eastern: Chipata, Petauke, Lundazi, Katete
+  Luapula: Mansa, Kawambwa, Nchelenge, Samfya
+  Lusaka: Lusaka, Kafue, Chongwe, Luangwa, Chilanga
+  Muchinga: Chinsali, Mpika, Isoka, Nakonde
+  Northern: Kasama, Mbala, Mpulungu, Mungwi
+  North-Western: Solwezi, Kasempa, Mwinilunga
+  Southern: Livingstone, Mazabuka, Monze, Choma
+  Western: Mongu, Senanga, Sesheke, Kaoma
+
+====================================
+7. COMMISSION SYSTEM
+====================================
+
+  Rate: 5% on every completed order
+  Adjustable via Admin Panel → Config tab
+  Commission is tracked in Firestore /analytics collection
+  Visible in Founder dashboard under "Commission Earned"
+
+====================================
+8. HOW TO USE
+====================================
+
+  BUYERS:
+    1. Register at /register.html (choose Buyer)
+    2. Browse products on homepage
+    3. Add to cart, checkout with Mobile Money
+    4. Track orders at /orders.html
+    5. Chat with sellers via offers
+
+  SELLERS:
+    1. Register at /register.html (choose Seller)
+    2. List products at /seller.html
+    3. Manage orders and update status
+    4. Chat with buyers via /messages.html
+
+  FOUNDER (Lawrence Adam):
+    1. Login with rucead@gmail.com
+    2. Access Admin Panel at /admin.html
+    3. Manage all users, orders, analytics
+    4. Configure platform settings
+
+====================================
+ZAMBIA ONLINE MARKET — ZOM
+Founded by Lawrence Adam
+"Building Zambia's Commerce Empire" 🇿🇲
+====================================
