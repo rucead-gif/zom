@@ -3,12 +3,12 @@
 // IMPORTANT: Replace firebaseConfig values with your own from Firebase Console
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyAhgvBuQjLTGUvXJkseG6JB4QcHlFylhkY",
+  authDomain: "zom-marketplace.firebaseapp.com",
+  projectId: "zom-marketplace",
+  storageBucket: "zom-marketplace.appspot.com",
+  messagingSenderId: "862594406964",
+  appId: "1:862594406964:web:6a0ca34457c09be6040861"
 };
 
 // Initialize Firebase
