@@ -15,11 +15,11 @@ function showLoginModal(message) {
         <p style="margin-bottom:16px;color:#555">${message||'Please log in to continue'}</p>
         <div class="form-group">
           <label>Email</label>
-          <input type="email" id="modal-email" class="form-input" placeholder="your@email.com">
+          <input type="email" id="modal-email" class="form-input" placeholder="your@email.com" autocomplete="username">
         </div>
         <div class="form-group">
           <label>Password</label>
-          <input type="password" id="modal-pw" class="form-input" placeholder="Your password">
+          <input type="password" id="modal-pw" class="form-input" placeholder="Your password" autocomplete="current-password">
         </div>
         <button class="btn-checkout" onclick="loginFromModal()">Login</button>
         <p style="text-align:center;margin-top:12px">

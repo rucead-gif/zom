@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Orders – ZOM</title>
-<link rel="icon" href="https://www.genspark.ai/api/files/s/gjh4F2WK" type="image/png">
+<link rel="icon" href="/assets/zom-logo.svg" type="image/png">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <div class="top-bar">🇿🇲 Zambia Online Market | Founded by <strong>Lawrence Adam</strong></div>
 <header>
   <div class="header-inner">
-    <a href="/" class="logo-wrap"><img src="https://www.genspark.ai/api/files/s/gjh4F2WK" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">My Orders</div></div></a>
+    <a href="/" class="logo-wrap"><img src="/assets/zom-logo.svg" alt="ZOM" onerror="this.style.display='none'"><div class="logo-text"><div class="app-name">ZOM</div><div class="app-tag">My Orders</div></div></a>
     <div class="nav-actions" style="margin-left:auto">
       <div id="nav-user" class="nav-dropdown nav-user" style="display:none"><div class="nav-btn" style="flex-direction:row;gap:8px"><img id="nav-avatar" src="" alt="Me"><div class="nav-user-info"><div class="greeting">Hello,</div><div class="uname" id="nav-username">User</div></div></div><div class="dropdown-menu"><a href="/profile.html">👤 My Profile</a><a href="/messages.html">💬 Messages</a><div class="divider"></div><a href="#" onclick="Auth.logout()">🚪 Logout</a></div></div>
       <button class="nav-btn" id="nav-login" onclick="window.location.href='/login.html?from=/orders.html'"><span class="icon">👤</span><span class="label">Login</span></button>
@@ -38,6 +38,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/.netlify/functions/firebase-config"></script>
 <script src="/js/firebase.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/cart.js"></script>
