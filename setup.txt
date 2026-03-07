@@ -45,6 +45,24 @@ Step 6: Update /js/firebase.js
     appId: "1:123456789:web:abc123"
   };
 
+Recommended for Netlify production (more secure deployment workflow):
+  - Set these Site environment variables in Netlify:
+      FIREBASE_API_KEY
+      FIREBASE_AUTH_DOMAIN
+      FIREBASE_PROJECT_ID
+      FIREBASE_STORAGE_BUCKET
+      FIREBASE_MESSAGING_SENDER_ID
+      FIREBASE_APP_ID
+  - The site automatically reads these from:
+      /.netlify/functions/firebase-config
+  - This avoids shipping placeholder credentials and prevents auth initialization failures.
+
+Step 7: Add Authorized Domains in Firebase Auth
+  - Firebase Console → Authentication → Settings → Authorized domains
+  - Add your live Netlify domain (example: darling-otter-6aacd3.netlify.app)
+  - Add your custom domain too (if used)
+  - Without this, login/signup may be rejected or flagged as unsafe in some browser flows.
+
 ====================================
 2. FOUNDER CONFIGURATION
 ====================================

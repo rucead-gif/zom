@@ -1,8 +1,8 @@
 // ZOM - Zambia Online Market
 // Firebase Configuration - Founded by Lawrence Adam
-// IMPORTANT: Replace firebaseConfig values with your own from Firebase Console
+// Runtime config is loaded from /.netlify/functions/firebase-config when available.
 
-const firebaseConfig = {
+const FALLBACK_FIREBASE_CONFIG = {
   apiKey: "YOUR_API_KEY",
   authDomain: "YOUR_PROJECT.firebaseapp.com",
   projectId: "YOUR_PROJECT_ID",
@@ -11,11 +11,72 @@ const firebaseConfig = {
   appId: "YOUR_APP_ID"
 };
 
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
+const REQUIRED_FIREBASE_KEYS = [
+  'apiKey',
+  'authDomain',
+  'projectId',
+  'storageBucket',
+  'messagingSenderId',
+  'appId'
+];
 
-const db = firebase.firestore();
-const auth = firebase.auth();
+function isConfigured(config) {
+  return REQUIRED_FIREBASE_KEYS.every((key) => {
+    const value = (config?.[key] || '').trim();
+    return value && !value.startsWith('YOUR_');
+  });
+}
+
+function createDisabledAuth(reason) {
+  const fail = () => Promise.reject(new Error(reason));
+  return {
+    currentUser: null,
+    onAuthStateChanged(callback) {
+      if (typeof callback === 'function') callback(null);
+      return () => {};
+    },
+    createUserWithEmailAndPassword: fail,
+    signInWithEmailAndPassword: fail,
+    sendPasswordResetEmail: fail,
+    signOut: fail
+  };
+}
+
+function createDisabledDb(reason) {
+  const fail = () => Promise.reject(new Error(reason));
+  return {
+    collection() {
+      return {
+        doc() {
+          return { get: fail, set: fail, update: fail, delete: fail };
+        },
+        where() { return this; },
+        orderBy() { return this; },
+        limit() { return this; },
+        get: fail,
+        add: fail
+      };
+    }
+  };
+}
+
+const runtimeConfig = window.__FIREBASE_CONFIG__ || {};
+const firebaseConfig = isConfigured(runtimeConfig) ? runtimeConfig : FALLBACK_FIREBASE_CONFIG;
+const firebaseIsReady = isConfigured(firebaseConfig);
+
+let db;
+let auth;
+
+if (firebaseIsReady) {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  auth = firebase.auth();
+} else {
+  const reason = 'Authentication is temporarily unavailable. Firebase is not configured on this site yet.';
+  window.__AUTH_DISABLED_REASON__ = reason;
+  db = createDisabledDb(reason);
+  auth = createDisabledAuth(reason);
+}
 
 // ZOM Global Config
 const ZOM = {
