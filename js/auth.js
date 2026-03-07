@@ -7,12 +7,24 @@ const Auth = (() => {
   auth.onAuthStateChanged(async (user) => {
     _user = user;
     if (user) {
-      const snap = await db.collection('users').doc(user.uid).get();
-      _profile = snap.exists ? snap.data() : null;
+      try {
+        const snap = await db.collection('users').doc(user.uid).get();
+        _profile = snap.exists ? snap.data() : null;
+      } catch (err) {
+        // Do not break login/session bootstrap if profile loading fails.
+        console.warn('Unable to load user profile from Firestore.', err);
+        _profile = null;
+      }
     } else {
       _profile = null;
     }
-    listeners.forEach(fn => fn(_user, _profile));
+    listeners.forEach((fn) => {
+      try {
+        fn(_user, _profile);
+      } catch (err) {
+        console.warn('Auth listener failed.', err);
+      }
+    });
     updateAuthUI();
   });
 
@@ -64,7 +76,11 @@ const Auth = (() => {
   }
 
   async function login(email, password) {
-    return auth.signInWithEmailAndPassword(email, password);
+    const safeEmail = (email || '').trim();
+    if (!safeEmail || !password) {
+      throw new Error('Email and password are required.');
+    }
+    return auth.signInWithEmailAndPassword(safeEmail, password);
   }
 
   async function logout() {
